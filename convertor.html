@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZMK to ZMW Currency Converter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .conversion-badge {
+            background: #f0f4ff;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .conversion-badge strong {
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #999;
+            font-size: 12px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .options {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .option-group {
+            margin-bottom: 15px;
+        }
+
+        .option-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .option-group label {
+            display: block;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .option-group input[type="number"],
+        .option-group input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.processing {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .file-info {
+            background: #e7f3ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .file-info-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .file-info-details {
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💱 ZMK to ZMW Converter</h1>
+            <p>Convert old Zambian Kwacha to rebased Kwacha</p>
+        </div>
+
+        <div class="conversion-badge">
+            <strong>1 ZMW = 1,000 ZMK</strong>
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📊</div>
+            <div class="upload-text">Click to upload or drag & drop</div>
+            <div class="upload-subtext">Excel files (.xlsx, .xls) only</div>
+            <input type="file" id="fileInput" accept=".xlsx,.xls">
+        </div>
+
+        <div class="file-info" id="fileInfo">
+            <div class="file-info-title" id="fileName"></div>
+            <div class="file-info-details" id="fileDetails"></div>
+        </div>
+
+        <div class="options">
+            <div class="option-group">
+                <label>Decimal Places</label>
+                <input type="number" id="decimals" value="2" min="0" max="4">
+            </div>
+
+            <div class="option-group">
+                <label>Convert Specific Columns (optional)</label>
+                <input type="text" id="columns" placeholder="e.g., B,C,E (leave empty for all)">
+            </div>
+
+            <div class="option-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="addAudit">
+                    <label for="addAudit" style="margin: 0;">Add audit column with original values</label>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" id="convertBtn" disabled>
+            Convert to ZMW
+        </button>
+
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const convertBtn = document.getElementById('convertBtn');
+        const status = document.getElementById('status');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileDetails = document.getElementById('fileDetails');
+        
+        let currentFile = null;
+        let workbook = null;
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.name.match(/\.(xlsx|xls)$/i)) {
+                showStatus('Please upload an Excel file (.xlsx or .xls)', 'error');
+                return;
+            }
+
+            currentFile = file;
+            const reader = new FileReader();
+            
+            showStatus('Loading file...', 'processing');
+            
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    workbook = XLSX.read(data, { type: 'array', cellStyles: true });
+                    
+                    fileName.textContent = file.name;
+                    fileDetails.textContent = `Sheets: ${workbook.SheetNames.length} | Size: ${formatFileSize(file.size)}`;
+                    fileInfo.style.display = 'block';
+                    
+                    convertBtn.disabled = false;
+                    showStatus('File loaded successfully! Ready to convert.', 'success');
+                } catch (error) {
+                    showStatus('Error loading file: ' + error.message, 'error');
+                    console.error(error);
+                }
+            };
+
+            reader.onerror = () => {
+                showStatus('Error reading file', 'error');
+            };
+
+            reader.readAsArrayBuffer(file);
+        }
+
+        convertBtn.addEventListener('click', convertFile);
+
+        function convertFile() {
+            if (!workbook) return;
+
+            const decimals = parseInt(document.getElementById('decimals').value);
+            const columnsInput = document.getElementById('columns').value.trim();
+            const addAudit = document.getElementById('addAudit').checked;
+            const columnsToConvert = columnsInput ? columnsInput.split(',').map(c => c.trim().toUpperCase()) : null;
+
+            showStatus('Converting...', 'processing');
+            convertBtn.disabled = true;
+
+            setTimeout(() => {
+                try {
+                    let totalConverted = 0;
+                    let totalCells = 0;
+
+                    workbook.SheetNames.forEach(sheetName => {
+                        const worksheet = workbook.Sheets[sheetName];
+                        const range = XLSX.utils.decode_range(worksheet['!ref']);
+                        
+                        let auditCol = null;
+                        if (addAudit) {
+                            auditCol = range.e.c + 1;
+                            const headerCell = XLSX.utils.encode_cell({ r: 0, c: auditCol });
+                            worksheet[headerCell] = { t: 's', v: 'Original ZMK' };
+                        }
+
+                        for (let row = range.s.r; row <= range.e.r; row++) {
+                            for (let col = range.s.c; col <= range.e.c; col++) {
+                                const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
+                                const cell = worksheet[cellAddress];
+                                
+                                if (!cell) continue;
+                                totalCells++;
+
+                                const colLetter = XLSX.utils.encode_col(col);
+                                if (columnsToConvert && !columnsToConvert.includes(colLetter)) {
+                                    continue;
+                                }
+
+                                if (cell.t === 'n' && typeof cell.v === 'number' && cell.v !== 0) {
+                                    if (isLikelyCurrency(cell.v, cell)) {
+                                        const originalValue = cell.v;
+                                        const convertedValue = parseFloat((originalValue / 1000).toFixed(decimals));
+                                        
+                                        if (addAudit) {
+                                            const auditCell = XLSX.utils.encode_cell({ r: row, c: auditCol });
+                                            worksheet[auditCell] = { t: 'n', v: originalValue };
+                                        }
+                                        
+                                        cell.v = convertedValue;
+                                        cell.z = cell.z || '#,##0.' + '0'.repeat(decimals);
+                                        totalConverted++;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (addAudit && range.e.c < auditCol) {
+                            worksheet['!ref'] = XLSX.utils.encode_range({
+                                s: range.s,
+                                e: { r: range.e.r, c: auditCol }
+                            });
+                        }
+                    });
+
+                    const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                    const blob = new Blob([wbout], { type: 'application/octet-stream' });
+                    
+                    const originalName = currentFile.name.replace(/\.(xlsx|xls)$/i, '');
+                    const downloadName = `${originalName}_ZMW.xlsx`;
+                    
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = downloadName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    showStatus(
+                        `✓ Conversion complete! ${totalConverted.toLocaleString()} values converted from ${totalCells.toLocaleString()} cells.`,
+                        'success'
+                    );
+                    convertBtn.disabled = false;
+
+                } catch (error) {
+                    showStatus('Conversion error: ' + error.message, 'error');
+                    console.error(error);
+                    convertBtn.disabled = false;
+                }
+            }, 100);
+        }
+
+        function isLikelyCurrency(value, cell) {
+            if (Math.abs(value) < 0.01 && value !== 0) return false;
+            if (cell.z && (cell.z.includes('#,##0') || cell.z.includes('0.00'))) return true;
+            return Math.abs(value) >= 0.01;
+        }
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    status.style.display = 'none';
+                }, 10000);
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+    </script>
+</body>
+</html>
